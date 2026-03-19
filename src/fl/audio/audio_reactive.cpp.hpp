@@ -172,13 +172,12 @@ void AudioReactive::processSample(const AudioSample& sample) {
     applySpectralEqualization();
     calculateBandEnergies();
 
-    // Apply pink noise compensation AFTER band energy calculation
-    // so that bassEnergy/midEnergy/trebleEnergy reflect actual spectral content
-    if (mPinkNoiseComputed) {
-        for (int i = 0; i < 16; ++i) {
-            mCurrentData.frequencyBins[i] *= mPinkNoiseGains[i];
-        }
-    }
+    // NOTE: Pink noise compensation is intentionally NOT applied here.
+    // CQ (constant-Q) bins are already energy-normalized for pink noise
+    // by design — each bin covers a constant ratio of frequencies, so 1/f
+    // noise produces equal energy per bin. Applying sqrt(f/f_ref) gains
+    // on top double-corrects, suppressing low bins (~0.28x for bin 0)
+    // and boosting high bins (~3.5x for bin 15).
 
     updateSpectralFlux();
 
@@ -626,13 +625,16 @@ void AudioReactive::detectEnhancedBeats(fl::u32 currentTimeMs) {
 }
 
 void AudioReactive::applyPerceptualWeighting() {
-    // Apply perceptual weighting if available
-    if (mPerceptualWeighting) {
-        mPerceptualWeighting->applyAWeighting(mCurrentData);
-        
-        // Apply loudness compensation with reference level of 50.0f
-        mPerceptualWeighting->applyLoudnessCompensation(mCurrentData, 50.0f);
+    // Only apply perceptual weighting when spectral equalizer is enabled.
+    // Previously this ran unconditionally despite enableSpectralEqualizer
+    // existing as a config flag (default: false).
+    if (!mConfig.enableSpectralEqualizer || !mPerceptualWeighting) {
+        return;
     }
+    mPerceptualWeighting->applyAWeighting(mCurrentData);
+
+    // Apply loudness compensation with reference level of 50.0f
+    mPerceptualWeighting->applyLoudnessCompensation(mCurrentData, 50.0f);
 }
 
 // Helper methods

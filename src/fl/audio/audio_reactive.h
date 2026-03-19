@@ -335,10 +335,15 @@ public:
     void applyLoudnessCompensation(AudioData& data, float referenceLevel) const;
     
 private:
-    // A-weighting coefficients for 16-bin frequency analysis
+    // A-weighting coefficients for 16 CQ bins log-spaced 90-14080 Hz.
+    // Derived from IEC 61672 A-weighting at each bin center frequency:
+    //   bin 0=90Hz, 1=126Hz, 2=177Hz, 3=247Hz, 4=346Hz, 5=485Hz,
+    //   6=679Hz, 7=951Hz, 8=1331Hz, 9=1864Hz, 10=2610Hz, 11=3655Hz,
+    //   12=5117Hz, 13=7166Hz, 14=10034Hz, 15=14050Hz
+    // Normalized so peak (at ~2.5 kHz) = 1.0.
     static constexpr float A_WEIGHTING_COEFFS[16] = {
-        0.5f, 0.6f, 0.8f, 1.0f, 1.2f, 1.3f, 1.4f, 1.4f,
-        1.3f, 1.2f, 1.0f, 0.8f, 0.6f, 0.4f, 0.2f, 0.1f
+        0.11f, 0.17f, 0.26f, 0.38f, 0.53f, 0.70f, 0.85f, 0.95f,
+        1.00f, 1.00f, 1.00f, 0.97f, 0.90f, 0.80f, 0.63f, 0.42f
     };
     
 #if SKETCH_HAS_LOTS_OF_MEMORY
